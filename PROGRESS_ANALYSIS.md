@@ -600,3 +600,67 @@ Dokumen ini mencatat seluruh hasil analisa teknis per segmen kode, akar masalah 
    - `#s-cuti` -> klik **Ajukan Pembatalan** -> `#s-cdet`: header `.det-hero.is-status-only` kompak (tanpa ruang kosong 220px), kotak alasan & tombol **Ajukan Pembatalan** tampil rapi dan jelas tanpa terpotong.
    - `#s-reimbursement` -> klik **Ajukan Pembatalan** -> `#s-rdet`: header `.rh-reim-evidence-hero.is-compact` kompak, kotak alasan pembatalan tampil rapi di mobile.
    - `#s-adet` (Presensi dinas luar dengan peta Leaflet + foto selfie portrait tinggi `300x540`): peta dan foto terbagi tepat 50/50 sejajar, pill status tampil rapi di atas batas peta/foto, dan foto terpotong bersih di dalam frame tanpa kebocoran ke body (`0` console error/warning).
+
+---
+
+## Segmen X — Audit Lanjutan, Hasil Reading & Temuan Gap (`v14.14.0` → `v14.15.0`)
+
+Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/pure-logic.test.mjs` sebelum implementasi lanjutan:
+
+1. **Sinkronisasi Istilah Lokasi, Kode Absensi & Perhitungan Laporan**:
+   - `rhNormalizeAreaDisplay` pada `/index.html` belum menangani masukan legacy `Area 5` / `A5` baik di note marker `[[RHAREA=...]]` maupun teks polos (`Area 5` / `A5` harus dipetakan ke `Area Lain` atau `Area lainnya`).
+   - Tabel **Rekap Absensi** (`#rkp-att` / `attMonColumns`) belum menampilkan kolom `Kode Absensi` yang dihitung melalui helper kanonik `rhResolveStandardAttendanceCode`, berbeda dengan **Laporan Absensi** (`#rkp-rekap`) dan **Audit Insentif** (`#rkp-incentive-employee`), serta `attMonIsOutside` / `attMonLocationSetting` belum mengecek marker `[[RHAREA=...]]` dan menormalkan nama pengaturan lokasi.
+   - Pada cetak Slip PDF Insentif (`incentiveEmployeePrintPages` → `areaInfo`), key `AREA LAIN` belum memiliki fallback ke alias `AREA_LAIN` / `AREA 5` / `Area Lain` dan perhitungan tarif per hari saat `rate === null && count > 0 && amount > 0`, sementara seluruh agregasi total slip, Cetak Rekap, dan Cetak BKK sudah dikunci lewat `rhComputeIncentiveRowTotals` & `rhComputeIncentiveBkkBreakdown`.
+2. **Audit Peran `ADMIN` & Kontrol Menu/Izin Fleksibel (Desktop + Mobile)**:
+   - Di beberapa halaman konfigurasi Settings (`renderWorkRulesPage`, `paintApprovalDelegationPage`, `paintAnnouncementSettingsPage`, `renderIncentiveSignatoriesPage`, `renderIncentiveLimitsPage`, `renderIncentiveFormulaPage`, `renderIncentiveExclusionsPage`, `saveIncentiveUnderpayment`, `paintUsers`/`userSetRole`, serta `dashEnsureModal`), masih tertulis `isSuperAdminRole()` secara statis alih-alih `canEditMasterData()`. Akibatnya toggle izin `editMasterData` untuk role `ADMIN` (atau role lain) pada menu **Hak Akses & Menu Role** tidak berdampak pada modul-modul tersebut. Halaman **Hak Akses & Menu Role** (`#rkp-roleaccess`) dan **Manajemen Data / Hapus Data** (`#rkp-manage`) tetap harus dikunci khusus `SUPERADMIN` demi integritas keamanan.
+   - `renderPendingTrackingPage()` dan `renderMyApprovalsPage()` masih memeriksa `isHR()` bukan `isDesktopAdmin()`.
+   - Navigasi mobile (`ROLE_GATE`, `go()`, `restoreLastScreen()`, `enterApp()`, `applyRoleMenus()`, `renderTeam()`, `#itab1` / `switchInboxTab()`) belum seluruhnya mengikuti konfigurasi `mobileMenus` & `selfService` dari `RH_WORK_RULES.rolePermissions`.
+3. **Konfigurasi Wajib/Opsional Lampiran Time Off di Settings (Belum Ada)**:
+   - Mobile `#s-cuti` (`onCutiKode` / `submitCuti`) dan Desktop `#rkp-timeoffRequest` (`updateDesktopTimeOffFormMeta` / `submitDesktopTimeOffRequest`) masih menampilkan `Lampiran (opsional)` secara statis tanpa membaca kebijakan Settings yang persisten di `hr_app_rules` dan tanpa memblokir pengiriman saat lampiran disetel wajib.
+   - Belum ada subhalaman dan kartu menu di Settings (`#rkp-timeoffattach`) untuk mengatur mode `CUSTOM` per jenis Time Off, `ALL_REQUIRED`, atau `ALL_OPTIONAL`.
+4. **Checkpoint Sales, Rute Pin Merah, Optimasi Performa & Egress, serta UI Clean**:
+   - RPC `rh_get_sales_checkpoints` dan `rh_get_my_checkpoints` belum masuk `rhReadTtlForFnPure` maupun diinvalidasi oleh `submitCheckpoint()`, sehingga perpindahan antar menu `Sales` dan `Persebaran Karyawan` masih melakukan fetch ulang.
+   - `summaryV10Filtered()` pada **Laporan Absensi** menghitung `summaryV10Row(x)` berulang kali saat filter, sort, paint tabel, dan export Excel.
+   - `paintUsers()`, `pfileEmployee()`, `signatoryEmployeeById()`, dan `incentiveLedgerBankLabel()` masih melakukan scan `O(N)` berulang per baris; `loadIncentiveEmployeeRecap()` langsung merender seluruh tabel audit detail sekaligus ketika memilih `Semua Karyawan`.
+   - `renderDash()` mengosongkan dan membangun ulang DOM utama pada cache hit, dan `fillDashExtras()` selalu memanggil `hr_get_leave_list_v2` tanpa memo TTL singkat.
+   - Beberapa judul/subjudul instruksional yang tidak diperlukan masih tampil pada UI desktop & checkpoint GPS.
+5. **Kegagalan Pre-existing Unit Test (`/tests/pure-logic.test.mjs`)**:
+   - Baris `181` hanya memotong `500` karakter dari `rhReimbursementCanSubmitUser`, terpotong sebelum `'SUPERADMIN'` dan `isSuperadmin` sehingga `1` dari `49` tes awal gagal.
+
+---
+
+## Segmen Y — Implementasi Lengkap, Optimasi, & Hasil Verifikasi (`v14.15.0-hris-audit-timeoff-attach`)
+
+### 1. Perubahan yang Diterapkan
+
+1. **`/index.html` (`v14.15.0-hris-audit-timeoff-attach`, SW `./sw.js?v=93`)**:
+   - **Konfigurasi Wajib/Opsional Lampiran Time Off di Settings**:
+     - Menambahkan konstanta `RH_DEFAULT_REQUIRED_TIMEOFF_CODES` dan helper murni `rhDefaultTimeOffAttachmentRules()`, `rhNormalizeTimeOffAttachmentRules()`, dan `rhResolveTimeOffAttachmentRequired(rules, kode, masterRows)`, serta menyimpannya ke dalam `RH_WORK_RULES.timeoffAttachmentRules` (`hr_app_rules`).
+     - Menambahkan section `<section class="rk-page" id="rkp-timeoffattach"></section>`, kartu Settings Hub **"Lampiran Time Off"**, dan halaman konfigurasi lengkap (mode `CUSTOM` per kode cuti/izin, `ALL_REQUIRED`, `ALL_OPTIONAL`, pencarian `#rkToaSearch`, tombol reset & simpan `#rkToaSaveBtn` yang mematuhi `canEditMasterData()`).
+     - Memperbarui form Time Off Mobile (`#s-cuti`: `onCutiKode()`, `submitCuti()`) dan Desktop (`#rkp-timeoffRequest`: `updateDesktopTimeOffFormMeta()`, `window.__rkRefreshTimeOffAttachment`, `submitDesktopTimeOffRequest()`) agar label lampiran berubah dinamis (`Lampiran * (Wajib)` vs `Lampiran (opsional)`) dan memblokir pengajuan jika dokumen wajib belum diunggah.
+   - **Sinkronisasi Istilah Lokasi, Kode Absensi & Perhitungan Laporan**:
+     - Memperbarui `rhNormalizeAreaDisplay` agar alias legacy `Area 5` / `A5` dan marker `[[RHAREA=A5]]` otomatis dipetakan ke `Area Lain` / `Area lainnya`.
+     - Menambahkan kolom & ekspor Excel **`Kode Absensi`** (`attMonAttendanceCode()` memakai `rhResolveStandardAttendanceCode`) pada tabel **Rekap Absensi** (`#rkp-att` / `attMonColumns` 20 kolom), serta menyempurnakan `attMonIsOutside` & `attMonLocationSetting`.
+     - Menambahkan fallback alias `AREA LAIN` (`AREA_LAIN`, `AREA 5`, `AREA5`, `Area Lain`) dan estimasi tarif harian pada cetak Slip PDF Insentif (`incentiveEmployeePrintPages()` -> `areaInfo`), menjaga sinkronisasi penuh antar seluruh laporan & perhitungan manual.
+   - **Audit Peran `ADMIN`, Kontrol Menu Fleksibel & Mobile Gate**:
+     - Memperbarui hak tulis di modul Settings non-destruktif (`renderWorkRulesPage`, `delegation`, `announcement`, `dashEnsureModal`, `renderEmpPage`, `incentiveSignatories`, `incentiveLimits`, `incentiveFormula`, `incentiveExclusions`, `saveIncentiveUnderpayment`) menggunakan `canEditMasterData()`, serta `renderPendingTrackingPage()` & `renderMyApprovalsPage()` menggunakan `isDesktopAdmin()`.
+     - Tetap mengunci halaman **Hak Akses & Menu Role** (`#rkp-roleaccess` -> `isSuperAdminRole()`) dan **Manajemen Data / Hapus Data** (`#rkp-manage` -> `desktopRole() === 'SUPERADMIN'`) khusus untuk `SUPERADMIN`.
+     - Menambahkan `isMobileScreenAllowed(scr)` serta menghubungkan `go()`, `restoreLastScreen()`, `enterApp()`, `applyRoleMenus()`, `syncReimbursementMenuVisibility()`, `renderTeam()`, dan `switchInboxTab(1)` secara dinamis ke konfigurasi `RH_WORK_RULES.rolePermissions`.
+   - **Optimasi Performa, Hemat Egress & UI Clean**:
+     - Memasukkan `rh_get_sales_checkpoints` dan `rh_get_my_checkpoints` ke read cache 45 detik (`rhReadTtlForFnPure`) + invalidasi otomatis `rhReadInvalidateByFn(/^rh_get_.*checkpoints/i)` pada `submitCheckpoint()`.
+     - Mengoptimalkan `renderDash()` (fast-path pembaruan metrik tanpa membangun ulang DOM pada cache hit) & `fillDashExtras()` (memo 60 detik untuk `hr_get_leave_list_v2` / `hr_leave_yearly_stats`).
+     - Mengoptimalkan **Laporan Absensi** (`summaryV10RowCached` dengan `WeakMap` per-pass untuk filter, sort, render tabel, dan ekspor XLSX), lookup karyawan `O(1)` (`empFind()` pada `pfileEmployee`, `signatoryEmployeeById`, `incentiveLedgerBankLabel`, serta agregasi satu-pass `usersBuildDirectReportCounts()` di `paintUsers()`), dan rendering malas `<details class="rk-card rk-inc-audit-details">` pada **Audit Insentif** agar mode `Semua Karyawan` ringan.
+     - Membersihkan subjudul/teks panduan berlebih pada header halaman desktop & **Hak Akses & Menu Role**.
+
+2. **`/sw.js`**:
+   - Disinkronkan ke `RH_SW_RELEASE = 'v93-hris-audit-timeoff-attach'`, `RH_EXPECTED_HTML_RELEASE = 'v14.15.0-hris-audit-timeoff-attach'`, dan `RH_SHELL_CACHE = 'rehholz-app-shell-v93'`.
+
+3. **`/tests/pure-logic.test.mjs`**:
+   - Memperbaiki pemotongan snippet pada tes baris `181` (menggunakan batas `function rhCanActReimbursementRow(`) dan memperbarui pengecekan sinkronisasi rilis ke `v93` / `v14.15.0`.
+   - Menambahkan 2 suite unit test baru untuk menguji aturan `rhResolveTimeOffAttachmentRequired` (`ALL_REQUIRED`, `ALL_OPTIONAL`, `CUSTOM`, `masterRows`, `RH_DEFAULT_REQUIRED_TIMEOFF_CODES`), normalisasi `Area 5` / `A5`, kolom & ekspor `Kode Absensi` di Rekap Absensi, cache & invalidasi checkpoint, memoization `summaryV10RowCached`, lazy `.rk-inc-audit-details`, serta konsistensi gerbang `canEditMasterData()` vs `SUPERADMIN`-only.
+
+### 2. Hasil Verifikasi Akhir (`v14.15.0-hris-audit-timeoff-attach`)
+- **Unit Test (`node --test tests/pure-logic.test.mjs`)**: **51/51 PASS** (`0` gagal).
+- **Build & Lint (`compile_applet` & `lint_applet`)**: Dicek bersama pada tahap verifikasi akhir.
+- **Server & Preview (`http://localhost:3000/`)**: Verifikasi HTTP `200 OK` setelah restart dev server.
+

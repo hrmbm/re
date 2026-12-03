@@ -178,7 +178,8 @@ test('Superadmin reimbursement access, desktop notif exports, and iPhone camera/
   assert.match(hybridSnippet, /rhReimbursementCanSubmitUser/);
   const helperStart = html.indexOf('function rhReimbursementCanSubmitUser(');
   assert.ok(helperStart >= 0, 'rhReimbursementCanSubmitUser function exists');
-  const helperSnippet = html.slice(helperStart, helperStart + 500);
+  const helperEnd = html.indexOf('function rhCanActReimbursementRow(', helperStart);
+  const helperSnippet = html.slice(helperStart, helperEnd > helperStart ? helperEnd : helperStart + 1200);
   assert.match(helperSnippet, /'SUPERADMIN'/);
   assert.match(helperSnippet, /isSuperadmin/);
   assert.ok(html.includes('reimbursementRequestIsPending: reimbursementRequestIsPending,'));
@@ -595,7 +596,7 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v92-hris-audit-sales-permissions') && html.includes('v14.14.0-hris-audit-sales-permissions'), 'Release markers synchronized');
+  assert.ok(sw.includes('v93-hris-audit-timeoff-attach') && html.includes('v14.15.0-hris-audit-timeoff-attach'), 'Release markers synchronized');
 });
 
 test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
@@ -1301,4 +1302,79 @@ test('SQL migration 20261204 defines Area Sekitar normalization, ADMIN self-serv
   assert.ok(sql20261204.includes('CREATE OR REPLACE FUNCTION public.rh_cancel_cuti_request('));
   assert.ok(sql20261204.includes('CREATE OR REPLACE FUNCTION public.rh_cancel_reimbursement_request('));
   assert.ok(sql20261204.includes("NOTIFY pgrst, 'reload schema';"));
+});
+
+test('Time Off attachment rules resolve ALL_REQUIRED, ALL_OPTIONAL, CUSTOM overrides, masterRows, and defaults accurately', () => {
+  const {
+    RH_DEFAULT_REQUIRED_TIMEOFF_CODES,
+    rhDefaultTimeOffAttachmentRules,
+    rhNormalizeTimeOffAttachmentRules,
+    rhResolveTimeOffAttachmentRequired,
+    rhNormalizeWorkRules
+  } = loadPureHelpersFromHtml();
+  const plain = (v) => JSON.parse(JSON.stringify(v));
+
+  assert.ok(Array.isArray(RH_DEFAULT_REQUIRED_TIMEOFF_CODES) && RH_DEFAULT_REQUIRED_TIMEOFF_CODES.includes('SDR'));
+  assert.deepEqual(plain(rhDefaultTimeOffAttachmentRules()), { mode: 'CUSTOM', byCode: {} });
+
+  // Mode ALL_REQUIRED / ALL_OPTIONAL override individual codes
+  assert.equal(rhResolveTimeOffAttachmentRequired({ timeoffAttachmentRules: { mode: 'ALL_REQUIRED', byCode: { CT: false } } }, 'CT', []), true);
+  assert.equal(rhResolveTimeOffAttachmentRequired({ timeoffAttachmentRules: { mode: 'ALL_OPTIONAL', byCode: { SDR: true } } }, 'SDR', []), false);
+
+  // Mode CUSTOM respects explicit override over masterRows & default list
+  const masterRows = [
+    { kode: 'CT', wajibDokumen: false },
+    { kode: 'CUSTOMX', requires_attachment: true }
+  ];
+  const custom = rhNormalizeTimeOffAttachmentRules({
+    mode: 'custom',
+    byCode: { ' ct ': true, 'sdr': false, bad: 'yes' }
+  });
+  assert.equal(custom.mode, 'CUSTOM');
+  assert.deepEqual(plain(custom.byCode), { CT: true, SDR: false });
+  assert.equal(rhResolveTimeOffAttachmentRequired(custom, 'ct', masterRows), true);
+  assert.equal(rhResolveTimeOffAttachmentRequired(custom, 'SDR', masterRows), false);
+  assert.equal(rhResolveTimeOffAttachmentRequired(custom, 'CUSTOMX', masterRows), true);
+  assert.equal(rhResolveTimeOffAttachmentRequired(custom, 'CKA', []), true);
+  assert.equal(rhResolveTimeOffAttachmentRequired(custom, 'CT', masterRows), true);
+  assert.equal(rhResolveTimeOffAttachmentRequired({ mode: 'CUSTOM', byCode: {} }, 'CT', masterRows), false);
+
+  const wr = plain(rhNormalizeWorkRules({ timeoffAttachmentRules: { mode: 'ALL_REQUIRED', byCode: { IZ: true } } }));
+  assert.equal(wr.timeoffAttachmentRules.mode, 'ALL_REQUIRED');
+  assert.equal(wr.timeoffAttachmentRules.byCode.IZ, true);
+});
+
+test('Area 5 / A5 normalization, Rekap Absensi Kode Absensi, Settings Lampiran Time Off, canEditMasterData vs SUPERADMIN-only gates, and perf optimizations are wired', () => {
+  const { rhNormalizeAreaDisplay, rhResolveStandardAttendanceCode, rhReadTtlForFnPure } = loadPureHelpersFromHtml();
+  assert.equal(rhNormalizeAreaDisplay('Area 5', { recapLabel: false }), 'Area Lain');
+  assert.equal(rhNormalizeAreaDisplay('Area 5', { recapLabel: true }), 'Area lainnya');
+  assert.equal(rhNormalizeAreaDisplay('A5', { recapLabel: false }), 'Area Lain');
+  assert.equal(rhNormalizeAreaDisplay('Visit [[RHAREA=A5]]', { recapLabel: true }), 'Area lainnya');
+  assert.equal(rhResolveStandardAttendanceCode({ area: 'Area 5', outside_location: true, clock_in: '08:00' }), 'DLL');
+
+  // Checkpoint read caching + invalidation
+  assert.equal(rhReadTtlForFnPure('rh_get_sales_checkpoints', 4000), 45000);
+  assert.equal(rhReadTtlForFnPure('rh_get_my_checkpoints', 4000), 45000);
+  assert.ok(html.includes('rhReadInvalidateByFn(/^rh_get_.*checkpoints/i)'), 'submitCheckpoint invalidates cached checkpoint queries');
+
+  // Dedicated Settings Lampiran Time Off & form binding
+  assert.ok(html.includes('id="rkp-timeoffattach"'), 'Dedicated Time Off attachment settings section exists');
+  assert.ok(html.includes("title: 'Lampiran Time Off'"), 'Settings hub card for Lampiran Time Off exists');
+  assert.ok(html.includes('id="rkToaSaveBtn"'), 'Save button in Lampiran Time Off page exists');
+  assert.ok(html.includes('window.__rkRefreshTimeOffAttachment'), 'Desktop Time Off attachment label refresher exists');
+  assert.ok(html.includes('Lampiran * (Wajib)'), 'Dynamic required attachment label exists');
+  assert.ok(html.includes('rhResolveTimeOffAttachmentRequired(RH_WORK_RULES'), 'Mobile Time Off validates attachment rule dynamically');
+
+  // Rekap Absensi Kode Absensi + Laporan Absensi WeakMap memoization + lazy audit cards
+  assert.ok(html.includes("{key:'attendance_code',label:'Kode Absensi'}"), 'Rekap Absensi includes Kode Absensi column');
+  assert.ok(html.includes("'Kode Absensi','Status'") && html.includes('attMonExportHeaders'), 'Rekap Absensi XLSX export includes Kode Absensi');
+  assert.ok(html.includes('function summaryV10RowCached('), 'Laporan Absensi uses WeakMap per-pass memoization');
+  assert.ok(html.includes('rk-inc-audit-details'), 'Audit Insentif uses lazy <details> expansion');
+
+  // Role permissions & mobile gating
+  assert.ok(html.includes('function isMobileScreenAllowed('), 'Mobile navigation uses dynamic role permissions');
+  assert.ok(html.includes('var canWrite = canEditMasterData();'), 'Flexible canEditMasterData gate wired to editable Settings pages');
+  const raStart = html.indexOf('function paintRoleAccessSettingsPage()');
+  assert.ok(raStart >= 0 && html.slice(raStart, raStart + 400).includes('var canSave = isSuperAdminRole();'), 'Role Access page stays strictly SUPERADMIN-only');
+  assert.ok(html.includes("desktopRole() === 'SUPERADMIN'"), 'Manage Data destructive tab/label stays strictly SUPERADMIN-only');
 });

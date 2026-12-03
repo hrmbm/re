@@ -6,9 +6,9 @@
  */
 'use strict';
 
-const RH_SW_RELEASE = 'v92-hris-audit-sales-permissions';
-const RH_EXPECTED_HTML_RELEASE = 'v14.14.0-hris-audit-sales-permissions';
-const RH_SHELL_CACHE = 'rehholz-app-shell-v92';
+const RH_SW_RELEASE = 'v93-hris-audit-timeoff-attach';
+const RH_EXPECTED_HTML_RELEASE = 'v14.15.0-hris-audit-timeoff-attach';
+const RH_SHELL_CACHE = 'rehholz-app-shell-v93';
 const RH_ASSET_CACHE = 'reholz-app-assets-v3';
 const RH_CDN_CACHE = 'reholz-cdn-libs-v1';
 const RH_ASSET_URLS = [
