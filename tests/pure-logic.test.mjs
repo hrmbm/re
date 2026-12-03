@@ -596,7 +596,7 @@ test('Secondary homebase Settings UI and PM Pasuruan Extra Transport clause are 
   assert.ok(html.includes('id="rkRulesResetOfficesBtn"'), 'Reset Default Lokasi button exists');
   assert.ok(html.includes('id="rkFormulaExtraTransportPmPasuruan"'), 'PM Pasuruan extra transport rate field exists');
   assert.ok(html.includes('employeeSecondaryOffices'), 'Rules state persists employeeSecondaryOffices');
-  assert.ok(sw.includes('v93-hris-audit-timeoff-attach') && html.includes('v14.15.0-hris-audit-timeoff-attach'), 'Release markers synchronized');
+  assert.ok(sw.includes('v94-hris-sync-sales-cp') && html.includes('v14.16.0-hris-sync-sales-cp'), 'Release markers synchronized');
 });
 
 test('rhFindMapEntryByNik and rhResolveEmployeeSecondaryOffices handle NIK case and whitespace tolerance', () => {
@@ -1377,4 +1377,73 @@ test('Area 5 / A5 normalization, Rekap Absensi Kode Absensi, Settings Lampiran T
   const raStart = html.indexOf('function paintRoleAccessSettingsPage()');
   assert.ok(raStart >= 0 && html.slice(raStart, raStart + 400).includes('var canSave = isSuperAdminRole();'), 'Role Access page stays strictly SUPERADMIN-only');
   assert.ok(html.includes("desktopRole() === 'SUPERADMIN'"), 'Manage Data destructive tab/label stays strictly SUPERADMIN-only');
+});
+
+test('Report attendance code resolution & summary monitoring enrichment fix mixed-day H vs DL1 discrepancies (e.g. Chadaffi 27 Nov 2026)', () => {
+  const { rhResolveStandardAttendanceCode, rhEnrichAttendanceSummaryRows } = loadPureHelpersFromHtml();
+
+  // Generic H / bare codes in summary must NOT shadow explicit outdoor Area / clock_in_code / marker / STANDBY metadata
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', area: 'Area 1', check_in: '08:05' }), 'DL1');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', area: 'Dalam Kantor', clock_in_area: 'Area 1', check_in: '08:05' }), 'DL1');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', clock_in_code: 'DL1', check_in: '08:05' }), 'DL1');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', catatan: 'Dinas [[RHAREA=A1]]', check_in: '08:05' }), 'DL1');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', catatan: 'Lembur [[RHATT=SDL2]]', check_in: '08:05' }), 'SDL2');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', outside_rate_key: 'AREA 4', check_in: '08:05' }), 'DL4');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'P', area: 'Area 1', check_in: '09:00' }), 'P1');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'SDL', area: 'Area 5', check_in: '09:00' }), 'SDLL');
+  assert.equal(rhResolveStandardAttendanceCode({ time_off_code: 'SDR', area: 'Area 1' }), 'SDR-DL1');
+  assert.equal(rhResolveStandardAttendanceCode({ attendance_code: 'H', area: 'Area Sekitar', check_in: '08:05' }), 'H');
+
+  // Mixed day scenario: M. Chadaffi on 2026-11-27
+  // Summary row lost area metadata & fell back to 'H' because Clock Out was Dalam Kantor,
+  // while Monitoring holds the approved Clock In event in Area 1 (DL1) plus Clock Out in Dalam Kantor (H).
+  const summaryRows = [
+    { employee_id: 'RH-017', full_name: 'M. Chadaffi', date: '2026-11-27', check_in: '07:58', check_out: '17:10', attendance_code: 'H', area: 'Dalam Kantor', outside_location: false },
+    { employee_id: 'RH-018', full_name: 'Karyawan Pending', date: '2026-11-27', check_in: '08:02', check_out: '17:00', attendance_code: 'H', area: 'Dalam Kantor' },
+    { employee_id: 'RH-019', full_name: 'Karyawan Cuti', date: '2026-11-27', time_off_code: 'CT', attendance_code: 'CT' }
+  ];
+  const monitoringRows = [
+    { employee_id: 'RH-017', employee_name: 'M. Chadaffi', date: '2026-11-27', type: 'Clock In', area: 'Area 1', outside_location: true, status_approval: 'DISETUJUI' },
+    { employee_id: 'RH-017', employee_name: 'M. Chadaffi', date: '2026-11-27', type: 'Clock Out', area: 'Dalam Kantor', outside_location: false, status_approval: 'DISETUJUI' },
+    { employee_id: 'RH-018', employee_name: 'Karyawan Pending', date: '2026-11-27', type: 'Clock In', area: 'Area 2', outside_location: true, status_approval: 'PENDING' },
+    { employee_id: 'RH-018', employee_name: 'Karyawan Pending', date: '2026-11-27', type: 'Clock In', area: 'Area 3', outside_location: true, status_approval: 'DITOLAK' },
+    { employee_id: 'RH-019', employee_name: 'Karyawan Cuti', date: '2026-11-27', type: 'Clock In', area: 'Area 1', outside_location: true, status_approval: 'DISETUJUI' }
+  ];
+
+  const enriched = JSON.parse(JSON.stringify(rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows)));
+  assert.equal(rhResolveStandardAttendanceCode(enriched[0], true, true), 'DL1');
+  assert.equal(enriched[0].area, 'Area 1');
+  assert.equal(rhResolveStandardAttendanceCode(enriched[1], true, true), 'H'); // pending/rejected never override H
+  assert.equal(rhResolveStandardAttendanceCode(enriched[2], false, false), 'CT'); // explicit time off preserved
+});
+
+test('Sales menu omits employee/transport filters, Checkpoint form removes guides/quick-remarks, and Start dari chains chronologically', () => {
+  const { rhResolveNextCheckpointStartFrom } = loadPureHelpersFromHtml();
+
+  // Request #2: Sales desktop toolbar omits Nama Sales & Mode Transport dropdowns
+  assert.ok(!html.includes('id="rkSalesEmp"'), 'Sales menu removes Nama Sales dropdown filter');
+  assert.ok(!html.includes('id="rkSalesMode"'), 'Sales menu removes Mode Transport dropdown filter');
+  assert.ok(html.includes('id="rkSalesSearch"') && html.includes('id="rkSalesFrom"') && html.includes('id="rkSalesTo"'));
+
+  // Request #3: Mobile Checkpoint form removes remarks quick-choice buttons & guide placeholders
+  assert.ok(!html.includes('cp-remarks-quick') && !html.includes('setCheckpointRemarkQuick'), 'Remarks quick-choice chips removed');
+  assert.ok(!html.includes('Contoh: Rumah') && !html.includes('Catat Rute Kunjungan'), 'Checkpoint instructional guides/placeholders removed');
+
+  // Request #4: Start dari auto-chains from previous checkpoint
+  assert.equal(rhResolveNextCheckpointStartFrom([]), '');
+  assert.equal(
+    rhResolveNextCheckpointStartFrom([
+      { sequence_no: 2, checkpoint_at: '2026-12-03T06:00:00Z', start_from: 'Ristia Group', company_firm: 'Interlude', latitude: -6.30, longitude: 106.63 },
+      { sequence_no: 1, checkpoint_at: '2026-12-03T02:00:00Z', start_from: 'Rumah', company_firm: 'Ristia Group', latitude: -6.27, longitude: 106.79 }
+    ]),
+    'Interlude'
+  );
+  // Falls back to arrivedCoord when company_firm is blank
+  assert.equal(
+    rhResolveNextCheckpointStartFrom([
+      { sequence_no: 1, checkpoint_at: '2026-12-03T02:00:00Z', start_from: 'Rumah', company_firm: '', latitude: -6.233248, longitude: 106.80428 }
+    ]),
+    '-6.233248, 106.804280'
+  );
+  assert.ok(html.includes('applyCheckpointAutoStartFrom('), 'Mobile Checkpoint screen applies auto-chained Start dari');
 });

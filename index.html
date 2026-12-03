@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head>
-<meta name="reholz-release" content="v14.15.0-hris-audit-timeoff-attach">
+<meta name="reholz-release" content="v14.16.0-hris-sync-sales-cp">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://unpkg.com" crossorigin="">
@@ -16,7 +16,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-192x192.png">
-<meta name="app-release" content="v14.15.0-hris-audit-timeoff-attach">
+<meta name="app-release" content="v14.16.0-hris-sync-sales-cp">
 <title>ReHolz HRIS</title>
 <meta name="description" content="Portal sistem terintegrasi untuk mengelola data karyawan ReHolz.">
 <meta property="og:title" content="ReHolz HRIS">
@@ -2950,8 +2950,6 @@ body.rh-desk-on .rk-formula-footer{position:sticky;bottom:0;z-index:4;padding:12
 #s-checkpoint .cp-gps-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:10px;background:#007850;color:#fff;font-size:13px;font-weight:700;min-height:42px;white-space:nowrap}
 #s-checkpoint .cp-gps-btn:disabled{opacity:.6;cursor:wait}
 #s-checkpoint .cp-gps-status{font-size:11.5px;color:var(--txt-muted);margin-top:2px}
-#s-checkpoint .cp-remarks-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-#s-checkpoint .cp-quick-chip{border:1px solid #C9DEC9;background:#F2F8F4;color:#00553A;border-radius:8px;padding:5px 9px;font-size:11.5px;font-weight:650}
 #s-checkpoint .cp-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:420px){#s-checkpoint .cp-grid-2{grid-template-columns:1fr}}
 #s-checkpoint .cp-history-item{border:1px solid #E2ECE5;border-radius:12px;padding:12px;background:#FAFDFB;margin-top:9px}
@@ -3524,18 +3522,14 @@ window.__APP_PREPARING_ASSETS = true;
   </div>
   <div class="wrap">
     <div class="cp-card">
-      <div class="cp-card-head">
-        <h2>Catat Rute Kunjungan</h2>
-        <span class="cp-badge" id="cpTodayBadge">Hari ini</span>
-      </div>
       <div class="cp-field">
         <label for="cpStartFrom">Start dari <b style="color:#B42318">*</b></label>
-        <input id="cpStartFrom" type="text" maxlength="160" placeholder="Contoh: Rumah, Kos, Project BSD, Ristia Group">
+        <input id="cpStartFrom" type="text" maxlength="160">
       </div>
       <div class="cp-field">
-        <label for="cpArrivedCoord">Tiba di (Koordinat GPS) <b style="color:#B42318">*</b></label>
+        <label for="cpArrivedCoord">Tiba di <b style="color:#B42318">*</b></label>
         <div class="cp-gps-row">
-          <input id="cpArrivedCoord" type="text" readonly placeholder="-6.233248, 106.804280">
+          <input id="cpArrivedCoord" type="text" readonly>
           <button type="button" class="cp-gps-btn" id="cpBtnGps" onclick="captureCheckpointGps()">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path><circle cx="12" cy="12" r="5"></circle></svg>
             Ambil GPS
@@ -3553,30 +3547,24 @@ window.__APP_PREPARING_ASSETS = true;
       </div>
       <div class="cp-field">
         <label for="cpRemarks">Remarks <b style="color:#B42318">*</b></label>
-        <input id="cpRemarks" type="text" maxlength="200" placeholder="Contoh: Introduction, Office Work (tidak reimburse)">
-        <div class="cp-remarks-quick">
-          <button type="button" class="cp-quick-chip" onclick="setCheckpointRemarkQuick('Office Work (tidak reimburse)')">Office Work (tidak reimburse)</button>
-          <button type="button" class="cp-quick-chip" onclick="setCheckpointRemarkQuick('Introduction')">Introduction</button>
-          <button type="button" class="cp-quick-chip" onclick="setCheckpointRemarkQuick('Visit Site Project')">Visit Site Project</button>
-          <button type="button" class="cp-quick-chip" onclick="setCheckpointRemarkQuick('Follow Up Klien')">Follow Up Klien</button>
-        </div>
+        <input id="cpRemarks" type="text" maxlength="200">
       </div>
       <div class="cp-field">
         <label for="cpNote">Note</label>
-        <textarea id="cpNote" rows="2" maxlength="400" placeholder="Ringkasan kunjungan, misal: Visit site project / Meeting perkenalan"></textarea>
+        <textarea id="cpNote" rows="2" maxlength="400"></textarea>
       </div>
       <div class="cp-field">
-        <label for="cpFirma">Firma / Perusahaan</label>
-        <input id="cpFirma" type="text" maxlength="160" placeholder="Contoh: Project Reholz, Pakuwon Group">
+        <label for="cpFirma">Firma</label>
+        <input id="cpFirma" type="text" maxlength="160">
       </div>
       <div class="cp-grid-2">
         <div class="cp-field">
           <label for="cpPicClient">PIC Client</label>
-          <input id="cpPicClient" type="text" maxlength="120" placeholder="Nama PIC">
+          <input id="cpPicClient" type="text" maxlength="120">
         </div>
         <div class="cp-field">
           <label for="cpPhone">No. Telepon</label>
-          <input id="cpPhone" type="tel" maxlength="60" placeholder="+62 812-xxxx-xxxx">
+          <input id="cpPhone" type="tel" maxlength="60">
         </div>
       </div>
       <button type="button" class="btn btn-blue" id="cpSubmitBtn" onclick="submitCheckpoint()">Simpan Checkpoint</button>
@@ -4284,8 +4272,8 @@ window.__APP_PREPARING_ASSETS = true;
 var SUPABASE_URL = 'https://qfnlnaaamgbdfpapalvc.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFmbmxuYWFhbWdiZGZwYXBhbHZjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NTA4NjQsImV4cCI6MjExMTEyNjg2NH0.Lv1G6JWnllMwKNoSeBXP9wToU_fkdt4Q-WKnOet0_Mc';
 var APP_VERSION = '6.9-REHOLZ-REIMBURSEMENT-REALIZATION-APPROVAL-SDR'; // Kept in sync with existing app-version RPC to avoid forced reload loops.
-var RH_HTML_RELEASE = 'v14.15.0-hris-audit-timeoff-attach';
-var RH_DISPLAY_VERSION = 'v14.15.0';
+var RH_HTML_RELEASE = 'v14.16.0-hris-sync-sales-cp';
+var RH_DISPLAY_VERSION = 'v14.16.0';
 var RH_RELEASE_STORAGE_KEY = 'reh_html_release_seen';
 var RH_RELEASE_UPGRADE_ACTIVE = false;
 var MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
@@ -5598,7 +5586,7 @@ function rhParseAttendanceAdjustmentMeta(row, enrichRow) {
     var c = String(rawCodeVal || '').trim().toUpperCase();
     var up = a.toUpperCase();
     if (/SURABAYA.*SEKITAR|AREA\s*SEKITAR/i.test(a) || /^(SBY)$/i.test(up)) return 'Area Sekitar';
-    if (/^AREA\s*(?:LAIN|LAINNYA|OTHER)\b/i.test(a) || /^(AX)$/i.test(up)) return 'Area lainnya';
+    if (/^AREA\s*(?:LAIN|LAINNYA|OTHER|5)\b/i.test(a) || /^(AX|A5)$/i.test(up)) return 'Area lainnya';
     if (/^AREA\s*1\b/i.test(a) || /^(A1)$/i.test(up)) return 'Area 1';
     if (/^AREA\s*2\b/i.test(a) || /^(A2)$/i.test(up)) return 'Area 2';
     if (/^AREA\s*3\b/i.test(a) || /^(A3)$/i.test(up)) return 'Area 3';
@@ -6330,67 +6318,101 @@ function rhResolveStandardAttendanceCode(x, hasCheckIn, hasCheckOut) {
     code = clean(code).toUpperCase();
     return ({ P5: 'PL', SDL5: 'SDLL', DL5: 'DLL', 'SDR-DL5': 'SDR-DLL' })[code] || code;
   }
-  function sickOutsideCode(areaValue) {
-    var normArea = rhNormalizeAreaDisplay(areaValue, { recapLabel: false }).toUpperCase();
-    return ({
-      'AREA 1': 'SDR-DL1',
-      'AREA 2': 'SDR-DL2',
-      'AREA 3': 'SDR-DL3',
-      'AREA 4': 'SDR-DL4',
-      'AREA LAIN': 'SDR-DLL'
-    })[normArea] || '';
+  function areaIdxFromValue(rawVal) {
+    var s = clean(rawVal);
+    if (!s) return null;
+    var norm = rhNormalizeAreaDisplay(s, { recapLabel: false }).toUpperCase();
+    if (norm === 'AREA SEKITAR') return -1;
+    if (norm === 'AREA LAIN') return 5;
+    var m = norm.match(/^AREA\s*([1-4])$/);
+    if (m) return Number(m[1]);
+    if (/^(?:KANTOR|OFFICE|DALAM KANTOR|INDOOR)$/.test(norm)) return 0;
+    return null;
+  }
+  function sickOutsideCode(areaIdx) {
+    if (areaIdx >= 1 && areaIdx <= 4) return 'SDR-DL' + areaIdx;
+    if (areaIdx === 5) return 'SDR-DLL';
+    return '';
   }
   var inVal = clean(firstVal(['check_in', 'clock_in', 'jam_masuk']));
   var outVal = clean(firstVal(['check_out', 'clock_out', 'jam_pulang']));
   var effIn = typeof hasCheckIn === 'boolean' ? hasCheckIn : (!!inVal && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK IN)$/i.test(inVal));
   var effOut = typeof hasCheckOut === 'boolean' ? hasCheckOut : (!!outVal && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK OUT)$/i.test(outVal));
 
-  var timeOff = clean(firstVal(['time_off_code', 'timeoff_code', 'leave_code', 'kode_cuti']));
-  var raw = canonical(firstVal(['attendance_code', 'attendanceCode', 'kode_absensi']));
+  var timeOff = clean(firstVal(['time_off_code', 'timeoff_code', 'leave_code', 'kode_cuti'])).toUpperCase();
+  var raw = canonical(firstVal(['attendance_code', 'attendanceCode', 'kode_absensi', 'clock_in_code', 'clock_out_code']));
+  var inCode = canonical(firstVal(['clock_in_code', 'clockInCode', 'in_code']));
+  var outCode = canonical(firstVal(['clock_out_code', 'clockOutCode', 'out_code']));
+  var note = clean(firstVal(['catatan', 'note', 'notes', 'keterangan', 'clock_in_note', 'clock_out_note', 'detail', 'reason']));
+  var markerMatch = note.match(/\[\[RHATT=(H|DL[1-4]|DLL|DL5|SDL[1-4]|SDLL|SDL5|P[1-4]?|PL|P5)\]\]/i);
+  var markerCode = markerMatch && markerMatch[1] ? canonical(markerMatch[1]) : '';
+
+  var areaMarkerMatch = note.match(/\[\[RHAREA=(A[1-5]|AX|OFFICE|SBY)\]\]/i);
+  var areaMarker = areaMarkerMatch ? String(areaMarkerMatch[1] || '').toUpperCase() : '';
+  var areaKeys = [
+    'attendance_area', 'area', 'work_area', 'lokasi_area',
+    'clock_in_area', 'clock_out_area', 'outside_area',
+    'area_name', 'location_area', 'workArea', 'attendanceArea',
+    'outside_rate_key', 'outsideRateKey',
+    'location_setting_name', 'locationSettingName',
+    'sick_outside_area', 'area_sakit', 'sickOutsideArea'
+  ];
+  var idx = null;
+  if (areaMarker === 'SBY') idx = -1;
+  else if (areaMarker === 'AX' || areaMarker === 'A5') idx = 5;
+  else if (areaMarker && /^A[1-4]$/.test(areaMarker)) idx = Number(areaMarker.slice(1));
+  for (var ai = 0; ai < areaKeys.length; ai++) {
+    var cand = areaIdxFromValue(x[areaKeys[ai]]);
+    if (cand !== null) {
+      if (cand > 0) { idx = cand; break; }
+      if (idx === null) idx = cand;
+    }
+  }
+  if (idx === null && areaMarker === 'OFFICE') idx = 0;
+
   if (/^SDR-DL([1-4]|L)$/.test(raw)) return raw;
+  if (timeOff && !/^(?:—|-|--|N\/A|NULL)$/.test(timeOff)) {
+    if (timeOff === 'SDR' && idx !== null && idx > 0) return sickOutsideCode(idx);
+    return timeOff;
+  }
   if (raw === 'SDR-DL') {
-    var derivedSick = sickOutsideCode(firstVal(['area', 'sick_outside_area', 'area_sakit', 'sickOutsideArea']));
+    var derivedSick = idx !== null && idx > 0 ? sickOutsideCode(idx) : '';
     return derivedSick || raw;
   }
-  if (timeOff && !/^(?:—|-|--|N\/A|NULL)$/i.test(timeOff)) return timeOff.toUpperCase();
-  if (/^(H|P|P[1-4]|PL|DL[1-4]|DLL|SDL[1-4]|SDLL|SDR-DL([1-4]|L)?)$/.test(raw)) return raw;
+
+  // Specific canonical codes take precedence, while generic 'H', 'P', 'DL', 'SDL' resolve area/mode metadata below.
+  if (/^(P[1-4]|PL|DL[1-4]|DLL|SDL[1-4]|SDLL)$/.test(raw)) return raw;
+  if (markerCode && /^(P[1-4]|PL|DL[1-4]|DLL|SDL[1-4]|SDLL)$/.test(markerCode)) return markerCode;
+  if (/^(P[1-4]|PL|DL[1-4]|DLL|SDL[1-4]|SDLL)$/.test(inCode)) return inCode;
+  if (/^(P[1-4]|PL|DL[1-4]|DLL|SDL[1-4]|SDLL)$/.test(outCode)) return outCode;
 
   var mode = clean(firstVal(['attendance_mode', 'attendanceMode', 'dayoff_mode', 'day_off_mode', 'jenis_kehadiran'])).toUpperCase();
-  var note = clean(firstVal(['catatan', 'note', 'notes', 'keterangan']));
-  var markerMatch = note.match(/\[\[RHATT=(H|DL[1-4]|DLL|DL5|SDL[1-4]|SDLL|SDL5|P[1-4]?|PL|P5)\]\]/i);
-  if (markerMatch && markerMatch[1]) return canonical(markerMatch[1]);
+  if (!mode) {
+    if (raw === 'SDL' || markerCode === 'SDL') mode = 'STANDBY';
+    else if (raw === 'P' || markerCode === 'P') mode = 'PIKET';
+  }
 
-  var areaMarkerMatch = note.match(/\[\[RHAREA=(A[1-4]|AX|OFFICE|SBY)\]\]/i);
-  var areaMarker = areaMarkerMatch ? String(areaMarkerMatch[1] || '').toUpperCase() : '';
-  var areaRaw = clean(firstVal(['attendance_area', 'area', 'work_area', 'lokasi_area']));
-  var areaNorm = rhNormalizeAreaDisplay(areaRaw, { recapLabel: false }).toUpperCase();
-  var idx = null;
-  if (areaMarker === 'OFFICE' || areaNorm === 'KANTOR' || areaNorm === 'OFFICE' || areaNorm === 'DALAM KANTOR' || areaNorm === 'INDOOR') idx = 0;
-  else if (areaMarker === 'AX' || areaNorm === 'AREA LAIN') idx = 5;
-  else if (areaMarker && /^A[1-4]$/.test(areaMarker)) idx = Number(areaMarker.slice(1));
-  else {
-    var am = areaNorm.match(/^AREA\s*([1-4])$/);
-    if (am) idx = Number(am[1]);
+  if (idx === -1) {
+    return (effIn || effOut || raw === 'H') ? 'H' : '—';
   }
-  if (areaMarker === 'SBY' || areaNorm === 'AREA SEKITAR') {
-    return (effIn || effOut) ? 'H' : '—';
-  }
-  if (mode.indexOf('STANDBY') >= 0 && idx !== null) {
+  if (mode.indexOf('STANDBY') >= 0) {
     if (idx >= 1 && idx <= 4) return 'SDL' + idx;
     if (idx === 5) return 'SDLL';
-    return (effIn || effOut) ? 'H' : '—';
+    if (idx === 0) return (effIn || effOut) ? 'H' : '—';
+    return raw === 'SDL' ? 'SDL' : ((effIn || effOut) ? 'H' : '—');
   }
   if (mode.indexOf('PIKET') >= 0) {
     if (idx === 5) return 'PL';
     if (idx >= 1 && idx <= 4) return 'P' + idx;
     return 'P';
   }
-  var outsideFlag = firstVal(['outside_location', 'outsideLocation', 'is_outside_location', 'outside_eligible']);
-  var isOutside = outsideFlag === true || String(outsideFlag).toLowerCase() === 'true' || outsideFlag === 1;
-  if ((isOutside || areaMarker) && idx !== null && idx > 0) {
+  var outsideFlag = firstVal(['outside_location', 'outsideLocation', 'is_outside_location', 'outside_eligible', 'diLuar', 'di_luar', 'is_outside', 'isOutside', 'clock_in_outside', 'clock_out_outside']);
+  var isOutside = outsideFlag === true || String(outsideFlag).toLowerCase() === 'true' || outsideFlag === 1 || Number(x.outside_amount) > 0 || x.outside_eligible === true;
+  if (idx !== null && idx > 0) {
     if (idx === 5) return 'DLL';
     return 'DL' + idx;
   }
+  if (raw === 'H' || markerCode === 'H') return 'H';
   if (isOutside && idx === null) return '—';
   if (raw) return raw;
   if (effIn || effOut) return 'H';
@@ -6835,6 +6857,125 @@ function rhGroupCheckpointRoutesByEmployee(rows) {
   });
 }
 
+function rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows) {
+  var list = Array.isArray(summaryRows) ? summaryRows : [];
+  var monList = Array.isArray(monitoringRows) ? monitoringRows : [];
+  if (!list.length || !monList.length) return list;
+
+  function firstVal(obj, keys) {
+    if (!obj || typeof obj !== 'object') return '';
+    for (var i = 0; i < keys.length; i++) {
+      var v = obj[keys[i]];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    }
+    return '';
+  }
+  function codeRank(code) {
+    var c = String(code || '').trim().toUpperCase();
+    if (/^SDR-DL([1-4]|L)$/.test(c)) return 6;
+    if (/^SDL([1-4]|L)$/.test(c)) return 5;
+    if (/^P([1-4]|L)$/.test(c)) return 4;
+    if (/^DL([1-4]|L)$/.test(c)) return 3;
+    if (c === 'P') return 2;
+    if (c === 'SDL' || c === 'DL' || c === 'SDR-DL') return 1;
+    if (c === 'H') return 0;
+    return -1;
+  }
+  function isEligibleMonitoringRow(mr) {
+    var st = String(firstVal(mr, ['status_approval', 'statusApproval', 'approval_status', 'approvalStatus', 'status_persetujuan', 'status', 'status_atasan', 'status_hr']) || '').toUpperCase();
+    if (!st) return true;
+    if (/DITOLAK|REJECT|DIBATALKAN|CANCEL|PENDING|MENUNGGU/.test(st)) return false;
+    return true;
+  }
+
+  var byNikDate = Object.create(null);
+  var byNameDate = Object.create(null);
+
+  function registerCandidate(bucket, key, cand) {
+    if (!key) return;
+    var prev = bucket[key];
+    if (!prev || cand.rank > prev.rank) bucket[key] = cand;
+  }
+
+  for (var i = 0; i < monList.length; i++) {
+    var mr = monList[i];
+    if (!mr || typeof mr !== 'object' || !isEligibleMonitoringRow(mr)) continue;
+    var dt = String(firstVal(mr, ['date', 'tanggal', 'attendance_date', 'tanggal_absensi', 'waktu', 'timestamp', 'created_at']) || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) continue;
+    var code = rhResolveStandardAttendanceCode(mr, true, false);
+    var rank = codeRank(code);
+    if (rank < 0) continue;
+    var cand = { row: mr, code: code, rank: rank };
+    var nik = String(firstVal(mr, ['employee_id', 'employeeId', 'nik', 'karyawan_id', 'id_karyawan']) || '').trim().toUpperCase();
+    var nama = String(firstVal(mr, ['employee_name', 'employeeName', 'full_name', 'nama', 'nama_karyawan', 'name']) || '').trim().toUpperCase();
+    if (nik) registerCandidate(byNikDate, nik + '|' + dt, cand);
+    if (nama) registerCandidate(byNameDate, nama + '|' + dt, cand);
+  }
+
+  return list.map(function (row) {
+    if (!row || typeof row !== 'object') return row;
+    var dt = String(firstVal(row, ['date', 'tanggal', 'attendance_date', 'tanggal_absensi']) || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return row;
+    var nik = String(firstVal(row, ['employee_id', 'employeeId', 'nik', 'karyawan_id', 'id_karyawan']) || '').trim().toUpperCase();
+    var nama = String(firstVal(row, ['full_name', 'employee_name', 'employeeName', 'nama', 'nama_karyawan']) || '').trim().toUpperCase();
+    var best = (nik && byNikDate[nik + '|' + dt]) || (nama && byNameDate[nama + '|' + dt]) || null;
+    if (!best) return row;
+
+    var timeOff = String(firstVal(row, ['time_off_code', 'timeoff_code', 'leave_code', 'kode_cuti']) || '').trim().toUpperCase();
+    var mr = best.row;
+    var winArea = String(firstVal(mr, ['attendance_area', 'area', 'work_area', 'lokasi_area', 'clock_in_area', 'clock_out_area', 'outside_area']) || '').trim();
+    var winMode = String(firstVal(mr, ['attendance_mode', 'attendanceMode', 'dayoff_mode', 'day_off_mode']) || '').trim();
+    var winNote = String(firstVal(mr, ['catatan', 'note', 'notes', 'keterangan']) || '').trim();
+
+    if (timeOff && !/^(?:—|-|--|N\/A|NULL)$/.test(timeOff)) {
+      if (timeOff === 'SDR' && /^(?:DL|SDL|P|SDR-DL)([1-4]|L)$/.test(best.code)) {
+        var suffix = best.code.replace(/^(?:SDR-DL|SDL|DL|P)/, '');
+        return Object.assign({}, row, {
+          attendance_code: 'SDR-DL' + suffix,
+          area: winArea || row.area,
+          outside_location: true
+        });
+      }
+      return row;
+    }
+
+    var inVal = String(firstVal(row, ['check_in', 'clock_in', 'jam_masuk']) || '').trim();
+    var outVal = String(firstVal(row, ['check_out', 'clock_out', 'jam_pulang']) || '').trim();
+    var hasIn = !!inVal && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK IN)$/i.test(inVal);
+    var hasOut = !!outVal && !/^(?:—|-|--|N\/A|NULL|BELUM CLOCK OUT)$/i.test(outVal);
+    var baseCode = rhResolveStandardAttendanceCode(row, hasIn, hasOut);
+    var baseRank = codeRank(baseCode);
+
+    if (best.rank > baseRank) {
+      return Object.assign({}, row, {
+        attendance_code: best.code,
+        area: winArea || row.area,
+        outside_location: /^(?:DL|SDL|SDR-DL|P(?:[1-4]|L))/.test(best.code) ? true : row.outside_location,
+        attendance_mode: winMode || row.attendance_mode,
+        catatan: row.catatan || winNote
+      });
+    }
+    return row;
+  });
+}
+
+function rhResolveNextCheckpointStartFrom(rows) {
+  var list = (Array.isArray(rows) ? rows : []).map(function (r, idx) {
+    var norm = rhNormalizeCheckpointRow(r, idx);
+    var ts = norm.timestamp ? new Date(norm.timestamp).getTime() : 0;
+    return { norm: norm, ts: Number.isFinite(ts) ? ts : 0, idx: idx };
+  });
+  if (!list.length) return '';
+  list.sort(function (a, b) {
+    if (a.ts !== b.ts) return a.ts - b.ts;
+    var sa = Number(a.norm.sequenceNo || 0), sb = Number(b.norm.sequenceNo || 0);
+    if (sa !== sb) return sa - sb;
+    return a.idx - b.idx;
+  });
+  var latest = list[list.length - 1].norm;
+  return latest.companyFirm || latest.arrivedCoord || '';
+}
+
 function rhApplyWorkRuleRowMutation(employeeAreaRules, nik, areaValue, checked, isAllToggle, standardAreaValues, defaultOptions) {
   var next = Object.assign({}, employeeAreaRules && typeof employeeAreaRules === 'object' ? employeeAreaRules : {});
   var key = String(nik || '').trim();
@@ -6954,6 +7095,8 @@ window.rhNormalizeTimeOffAttachmentRules = rhNormalizeTimeOffAttachmentRules;
 window.rhResolveTimeOffAttachmentRequired = rhResolveTimeOffAttachmentRequired;
 window.rhNormalizeCheckpointRow = rhNormalizeCheckpointRow;
 window.rhGroupCheckpointRoutesByEmployee = rhGroupCheckpointRoutesByEmployee;
+window.rhEnrichAttendanceSummaryRows = rhEnrichAttendanceSummaryRows;
+window.rhResolveNextCheckpointStartFrom = rhResolveNextCheckpointStartFrom;
 
 window.rhWorkRules = {
   standardAreas: RH_STANDARD_AREAS,
@@ -7557,7 +7700,7 @@ function registerAppServiceWorker() {
       rhPerformReleaseReload('sw-update').catch(function () { window.__rhSwReloading = false; });
     });
   }
-  return navigator.serviceWorker.register('./sw.js?v=93', { scope: './', updateViaCache: 'none' }).then(function(registration) {
+  return navigator.serviceWorker.register('./sw.js?v=94', { scope: './', updateViaCache: 'none' }).then(function(registration) {
     if (registration && typeof registration.addEventListener === 'function' && !registration.__rhUpdateBound) {
       registration.__rhUpdateBound = true;
       registration.addEventListener('updatefound', function () {
@@ -11415,6 +11558,31 @@ function rhSaveLocalCheckpoint(item) {
 }
 window.rhReadLocalCheckpoints = rhReadLocalCheckpoints;
 
+function bindCheckpointStartTracking() {
+  var startEl = $('cpStartFrom');
+  if (!startEl || startEl.__rhTracked) return;
+  startEl.__rhTracked = true;
+  startEl.addEventListener('input', function() {
+    startEl.dataset.userEdited = '1';
+  });
+}
+function applyCheckpointAutoStartFrom(rows, force) {
+  var startEl = $('cpStartFrom');
+  if (!startEl) return;
+  var nextVal = rhResolveNextCheckpointStartFrom(rows);
+  if (!force && startEl.dataset.userEdited === '1') return;
+  if (nextVal) startEl.value = nextVal;
+  else if (force) startEl.value = '';
+}
+function getLocalTodayCheckpointsForUser() {
+  var today = typeof jakartaTodayISO === 'function' ? jakartaTodayISO() : todayISO();
+  var myNik = String(S && S.user && S.user.nik || '').trim().toUpperCase();
+  return rhReadLocalCheckpoints().filter(function(r) {
+    var d = String(r.checkpoint_date || (r.checkpoint_at || '').slice(0, 10)).slice(0, 10);
+    var eNik = String(r.employee_id || r.nik || '').trim().toUpperCase();
+    return (!myNik || eNik === myNik) && d === today;
+  });
+}
 function openCheckpointScreen() {
   var effRole = S.user ? rhGetEffectiveAppRole(S.user, RH_WORK_RULES, (DATA.karList || []).concat(DATA.empList || [])) : 'KARYAWAN';
   if (!rhCanRoleDo(RH_WORK_RULES, effRole, 'selfService', 'checkpoint')) {
@@ -11422,15 +11590,21 @@ function openCheckpointScreen() {
     return;
   }
   go('s-checkpoint');
-  var badge = $('cpTodayBadge');
-  if (badge) badge.textContent = typeof jakartaTodayISO === 'function' ? jakartaTodayISO() : todayISO();
+  bindCheckpointStartTracking();
+  var startEl = $('cpStartFrom');
+  if (startEl) {
+    startEl.dataset.userEdited = '';
+    startEl.value = '';
+  }
+  var seedRows = (CP_STATE.todayRows && CP_STATE.todayRows.length) ? CP_STATE.todayRows : getLocalTodayCheckpointsForUser();
+  applyCheckpointAutoStartFrom(seedRows, false);
   if (!CP_STATE.coordText && GPS.pos && validLL(GPS.pos.latitude, GPS.pos.longitude)) {
     CP_STATE.lat = GPS.pos.latitude;
     CP_STATE.lon = GPS.pos.longitude;
     CP_STATE.accuracy = Math.round(Number(GPS.pos.accuracy || 0));
     CP_STATE.coordText = rhFormatCoordPair(CP_STATE.lat, CP_STATE.lon);
     if ($('cpArrivedCoord')) $('cpArrivedCoord').value = CP_STATE.coordText;
-    if ($('cpGpsStatus')) $('cpGpsStatus').textContent = 'GPS: ' + CP_STATE.coordText;
+    if ($('cpGpsStatus')) $('cpGpsStatus').textContent = CP_STATE.coordText;
   } else {
     if ($('cpGpsStatus')) $('cpGpsStatus').textContent = '';
   }
@@ -11439,17 +11613,13 @@ function openCheckpointScreen() {
 function openCheckpointPlaceholder() {
   openCheckpointScreen();
 }
-function setCheckpointRemarkQuick(text) {
-  var el = $('cpRemarks');
-  if (el) { el.value = String(text || ''); el.focus(); }
-}
 function captureCheckpointGps() {
   if (!navigator.geolocation) { toast('Perangkat tidak mendukung GPS.'); return; }
   if (CP_STATE.gpsBusy) return;
   CP_STATE.gpsBusy = true;
   var btn = $('cpBtnGps'), st = $('cpGpsStatus'), inp = $('cpArrivedCoord');
   if (btn) { btn.disabled = true; btn.textContent = 'Mengambil...'; }
-  if (st) st.textContent = '⏳ Mengambil koordinat GPS terkini...';
+  if (st) st.textContent = 'Mengambil lokasi GPS...';
   function resetBtn() {
     CP_STATE.gpsBusy = false;
     if (btn) {
@@ -11461,7 +11631,7 @@ function captureCheckpointGps() {
     resetBtn();
     var coords = pos && pos.coords;
     if (!coords || !validLL(coords.latitude, coords.longitude)) {
-      if (st) st.textContent = '❌ Koordinat GPS tidak valid. Coba ulangi.';
+      if (st) st.textContent = 'Koordinat GPS tidak valid.';
       return;
     }
     CP_STATE.lat = coords.latitude;
@@ -11469,14 +11639,14 @@ function captureCheckpointGps() {
     CP_STATE.accuracy = Math.round(Number(coords.accuracy || 0));
     CP_STATE.coordText = rhFormatCoordPair(coords.latitude, coords.longitude);
     if (inp) inp.value = CP_STATE.coordText;
-    if (st) st.textContent = '✓ GPS berhasil diambil: ' + CP_STATE.coordText + ' (±' + CP_STATE.accuracy + ' m)';
+    if (st) st.textContent = CP_STATE.coordText + ' (±' + CP_STATE.accuracy + ' m)';
     setGps(pos, true);
   }, function(err) {
     navigator.geolocation.getCurrentPosition(function(pos2) {
       resetBtn();
       var coords2 = pos2 && pos2.coords;
       if (!coords2 || !validLL(coords2.latitude, coords2.longitude)) {
-        if (st) st.textContent = '❌ Lokasi GPS tidak tersedia.';
+        if (st) st.textContent = 'Lokasi GPS tidak tersedia.';
         return;
       }
       CP_STATE.lat = coords2.latitude;
@@ -11484,10 +11654,10 @@ function captureCheckpointGps() {
       CP_STATE.accuracy = Math.round(Number(coords2.accuracy || 0));
       CP_STATE.coordText = rhFormatCoordPair(coords2.latitude, coords2.longitude);
       if (inp) inp.value = CP_STATE.coordText;
-      if (st) st.textContent = '✓ GPS berhasil diambil: ' + CP_STATE.coordText + ' (±' + CP_STATE.accuracy + ' m)';
+      if (st) st.textContent = CP_STATE.coordText + ' (±' + CP_STATE.accuracy + ' m)';
     }, function() {
       resetBtn();
-      if (st) st.textContent = (err && err.code === 1) ? '❌ Izin GPS diblokir browser. Aktifkan izin lokasi.' : '❌ Sinyal GPS gagal diambil. Coba lagi di area terbuka.';
+      if (st) st.textContent = (err && err.code === 1) ? 'Izin GPS diblokir browser.' : 'GPS gagal diambil.';
       toast('Gagal mengambil GPS saat ini.');
     }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 15000 });
   }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
@@ -11514,12 +11684,7 @@ function loadTodayCheckpoints(force) {
   var box = $('cpTodayList');
   if (force && box) box.innerHTML = '<div class="empty">Memuat...</div>';
   var today = typeof jakartaTodayISO === 'function' ? jakartaTodayISO() : todayISO();
-  var myNik = String(S && S.user && S.user.nik || '').trim().toUpperCase();
-  var localToday = rhReadLocalCheckpoints().filter(function(r) {
-    var d = String(r.checkpoint_date || (r.checkpoint_at || '').slice(0, 10)).slice(0, 10);
-    var eNik = String(r.employee_id || r.nik || '').trim().toUpperCase();
-    return (!myNik || eNik === myNik) && d === today;
-  });
+  var localToday = getLocalTodayCheckpointsForUser();
   return api('getMyCheckpoints', [{ dateFrom: today, dateTo: today }], 20000).then(function(res) {
     var remoteRows = Array.isArray(res) ? res : ((res && (res.records || res.rows || res.data)) || []);
     var seenIds = Object.create(null);
@@ -11532,10 +11697,12 @@ function loadTodayCheckpoints(force) {
     });
     CP_STATE.todayRows = merged;
     renderTodayCheckpoints(merged);
+    applyCheckpointAutoStartFrom(merged, false);
     return merged;
   }).catch(function() {
     CP_STATE.todayRows = localToday;
     renderTodayCheckpoints(localToday);
+    applyCheckpointAutoStartFrom(localToday, false);
     return localToday;
   });
 }
@@ -11584,6 +11751,7 @@ function submitCheckpoint() {
     ['cpStartFrom', 'cpArrivedCoord', 'cpRemarks', 'cpNote', 'cpFirma', 'cpPicClient', 'cpPhone'].forEach(function(id) {
       if ($(id)) $(id).value = '';
     });
+    if ($('cpStartFrom')) $('cpStartFrom').dataset.userEdited = '';
     if ($('cpTransportMode')) $('cpTransportMode').value = 'Mobil';
     if ($('cpGpsStatus')) $('cpGpsStatus').textContent = '';
     CP_STATE.lat = null; CP_STATE.lon = null; CP_STATE.accuracy = null; CP_STATE.coordText = '';
@@ -11611,14 +11779,16 @@ function submitCheckpoint() {
     };
     rhSaveLocalCheckpoint(savedRow);
     try { rhReadInvalidateByFn(/^rh_get_.*checkpoints/i); } catch (e) {}
+    CP_STATE.todayRows = (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat([savedRow]);
     clearForm();
+    applyCheckpointAutoStartFrom(CP_STATE.todayRows, true);
     toast((res && res.message) || 'Checkpoint berhasil disimpan.');
     loadTodayCheckpoints(false);
   }).catch(function(err) {
     var msg = String(err && err.message || '');
     if (/PGRST202|does not exist|Could not find|network|fetch/i.test(msg)) {
       var localSeq = rhReadLocalCheckpoints().length + 1;
-      rhSaveLocalCheckpoint({
+      var localSaved = {
         id: 'local_cp_' + Date.now(),
         sequence_no: localSeq,
         employee_id: S && S.user && S.user.nik || '',
@@ -11636,9 +11806,12 @@ function submitCheckpoint() {
         company_firm: companyFirm,
         pic_client: picClient,
         phone: phone
-      });
+      };
+      rhSaveLocalCheckpoint(localSaved);
       try { rhReadInvalidateByFn(/^rh_get_.*checkpoints/i); } catch (e) {}
+      CP_STATE.todayRows = (Array.isArray(CP_STATE.todayRows) ? CP_STATE.todayRows : []).concat([localSaved]);
       clearForm();
+      applyCheckpointAutoStartFrom(CP_STATE.todayRows, true);
       toast('Checkpoint tersimpan lokal di perangkat.');
       loadTodayCheckpoints(false);
       return;
@@ -11652,7 +11825,6 @@ function submitCheckpoint() {
 window.openCheckpointScreen = openCheckpointScreen;
 window.openCheckpointPlaceholder = openCheckpointPlaceholder;
 window.captureCheckpointGps = captureCheckpointGps;
-window.setCheckpointRemarkQuick = setCheckpointRemarkQuick;
 window.submitCheckpoint = submitCheckpoint;
 window.loadTodayCheckpoints = loadTodayCheckpoints;
 
@@ -20463,7 +20635,7 @@ function downloadAppHtml() {
   }
 
   /* ---------------- WAKTU & KEHADIRAN >> SALES (CHECKPOINT) ---------------- */
-  var salesUI = { from: '', to: '', employeeId: 'ALL', transport: 'ALL', q: '', rows: [], filtered: [], loaded: false };
+  var salesUI = { from: '', to: '', q: '', rows: [], filtered: [], loaded: false };
   function renderSalesPage() {
     var el = document.getElementById('rkp-sales');
     if (!el) return;
@@ -20482,9 +20654,7 @@ function downloadAppHtml() {
           '<div class="rk-att-monitor-dates">' +
             '<label>Dari tanggal<input class="rk-in" id="rkSalesFrom" type="date" value="' + escH(salesUI.from) + '"></label>' +
             '<label>Sampai tanggal<input class="rk-in" id="rkSalesTo" type="date" value="' + escH(salesUI.to) + '"></label>' +
-            '<label>Nama Sales<select class="rk-in" id="rkSalesEmp"><option value="ALL">Semua Sales</option></select></label>' +
-            '<label>Mode Transport<select class="rk-in" id="rkSalesMode"><option value="ALL">Semua</option><option value="Mobil">Mobil</option><option value="Motor">Motor</option><option value="Umum">Umum</option></select></label>' +
-            '<label>Cari<input class="rk-in" id="rkSalesSearch" type="search" placeholder="Firma, PIC, remarks, note…"></label>' +
+            '<label>Cari<input class="rk-in" id="rkSalesSearch" type="search" placeholder="Nama sales, firma, PIC, remarks…"></label>' +
             '<button type="button" class="rk-btn" id="rkSalesFetch">Tampilkan</button>' +
           '</div>' +
           '<div class="rk-att-monitor-search">' +
@@ -20501,8 +20671,6 @@ function downloadAppHtml() {
       document.getElementById('rkSalesFetch').addEventListener('click', fetchSalesCheckpoints);
       document.getElementById('rkSalesReload').addEventListener('click', fetchSalesCheckpoints);
       document.getElementById('rkSalesXlsx').addEventListener('click', exportSalesCheckpointsXlsx);
-      document.getElementById('rkSalesEmp').addEventListener('change', function () { salesUI.employeeId = this.value || 'ALL'; paintSalesCheckpoints(); });
-      document.getElementById('rkSalesMode').addEventListener('change', function () { salesUI.transport = this.value || 'ALL'; paintSalesCheckpoints(); });
       document.getElementById('rkSalesSearch').addEventListener('input', function () { salesUI.q = this.value || ''; paintSalesCheckpoints(); });
       document.getElementById('rkSalesBody').addEventListener('click', function (ev) {
         var btn = ev.target.closest ? ev.target.closest('[data-sales-coord-idx]') : null;
@@ -20539,17 +20707,6 @@ function downloadAppHtml() {
         return norm;
       });
       salesUI.loaded = true;
-      var empSel = document.getElementById('rkSalesEmp');
-      if (empSel) {
-        var keep = salesUI.employeeId || 'ALL';
-        var map = Object.create(null);
-        salesUI.rows.forEach(function (x) { if (x.employeeId) map[x.employeeId.toUpperCase()] = { id: x.employeeId, name: x.employeeName || x.employeeId }; });
-        empSel.innerHTML = '<option value="ALL">Semua Sales</option>' + Object.keys(map).sort(function (a, b) { return map[a].name.localeCompare(map[b].name, 'id'); }).map(function (k) {
-          return '<option value="' + escH(map[k].id) + '">' + escH(map[k].name) + ' (' + escH(map[k].id) + ')</option>';
-        }).join('');
-        empSel.value = map[String(keep).toUpperCase()] ? map[String(keep).toUpperCase()].id : 'ALL';
-        salesUI.employeeId = empSel.value;
-      }
       paintSalesCheckpoints();
     }).catch(function (e) {
       body.innerHTML = '<tr><td colspan="11"><div class="rk-empty">Gagal memuat checkpoint sales: ' + escH(e && e.message || e) + '</div></td></tr>';
@@ -20559,11 +20716,7 @@ function downloadAppHtml() {
     var body = document.getElementById('rkSalesBody'), cnt = document.getElementById('rkSalesCount');
     if (!body) return;
     var q = String(salesUI.q || '').trim().toLowerCase();
-    var emp = String(salesUI.employeeId || 'ALL').toUpperCase();
-    var mode = String(salesUI.transport || 'ALL').toLowerCase();
     var rows = (salesUI.rows || []).filter(function (x) {
-      if (emp !== 'ALL' && String(x.employeeId || '').toUpperCase() !== emp) return false;
-      if (mode !== 'all' && String(x.transportMode || '').toLowerCase() !== mode) return false;
       if (q) {
         var hay = [x.nomor, x.tanggalDisplay, x.employeeName, x.employeeId, x.startFrom, x.arrivedCoord, x.transportMode, x.remarks, x.note, x.companyFirm, x.picClient, x.phone].join(' ').toLowerCase();
         if (hay.indexOf(q) < 0) return false;
@@ -20732,8 +20885,13 @@ function downloadAppHtml() {
   function attMonIsOutside(x) {
     var v=attMonFirst(x,['outside_location','outsideLocation','is_outside_location','diLuar','di_luar']);
     if (v===true || String(v||'').toLowerCase()==='true' || String(v||'')==='1') return true;
+    var area=String(attMonFirst(x,['area','attendance_area','work_area','lokasi_area'])||'');
+    if (area && typeof window.rhNormalizeAreaDisplay === 'function') {
+      var normArea=window.rhNormalizeAreaDisplay(area, { recapLabel: false, fallback: '' }).toUpperCase();
+      if (/^(?:AREA\s*[1-4]|AREA\s*LAIN|AREA\s*SEKITAR)$/.test(normArea)) return true;
+    }
     var note=String(attMonFirst(x,['catatan','note','notes','keterangan'])||'');
-    if (/\[\[RHAREA=(A[1-4]|A5|AX|SBY)\]\]/i.test(note)) return true;
+    if (/\[\[RHAREA=(A[1-5]|AX|SBY)\]\]/i.test(note)) return true;
     return /\[\[RHATT=(DL[1-4]|DLL|DL5|SDL[1-4]|SDLL|SDL5|P[1-4]|PL|P5)\]\]/i.test(note);
   }
   function attMonCoordinates(x) {
@@ -22860,11 +23018,22 @@ function renderMyApprovalsPage(){
     var from=f.value,to=tEl.value;
     if(!from||!to){rkToast('Silakan pilih tanggal awal dan akhir.');return;}
     if(from>to){rkToast('Tanggal awal tidak boleh melewati tanggal akhir.');return;}
-    if((new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000>400){rkToast('Pilih periode maksimal 401 hari.');return;}
+    var daySpan=(new Date(to+'T00:00:00Z')-new Date(from+'T00:00:00Z'))/86400000;
+    if(daySpan>400){rkToast('Pilih periode maksimal 401 hari.');return;}
     summaryV10.from=from;summaryV10.to=to;summaryV10.loaded=false;body.innerHTML='<tr><td colspan="17"><div class="rk-loading">Memuat ringkasan harian...</div></td></tr>';
     if(btn){btn.disabled=true;btn.textContent='Memuat…';}
-    rpcOptional('hr_get_attendance_summary',{p_start_date:from,p_end_date:to}).then(function(r){
-      if(r && r.ok!==false && Array.isArray(r.records)){summaryV10.rows=r.records;summaryV10.loaded=true;paintAttendanceSummaryV10();}
+    var monPromise=(daySpan<=65 && typeof window.rhRpc==='function')
+      ? window.rhRpc('hr_get_attendance_monitoring',{p_start_date:from,p_end_date:to},60000).catch(function(){return null;})
+      : Promise.resolve(null);
+    Promise.all([rpcOptional('hr_get_attendance_summary',{p_start_date:from,p_end_date:to}), monPromise]).then(function(pair){
+      var r=pair[0], monPayload=pair[1];
+      if(r && r.ok!==false && Array.isArray(r.records)){
+        var monRows=attMonRows(monPayload)||[];
+        summaryV10.rows=(typeof window.rhEnrichAttendanceSummaryRows==='function' && monRows.length)
+          ? window.rhEnrichAttendanceSummaryRows(r.records, monRows)
+          : r.records;
+        summaryV10.loaded=true;paintAttendanceSummaryV10();
+      }
       else {summaryV10.rows=[];summaryV10.loaded=false;body.innerHTML='<tr><td colspan="17">'+optNote('hr_get_attendance_summary')+'</td></tr>';var c=document.getElementById('rkSummaryCount');if(c)c.textContent='0 rows';}
     }).catch(function(e){summaryV10.rows=[];summaryV10.loaded=false;body.innerHTML='<tr><td colspan="17"><div class="rk-empty">'+escH(e&&e.message||'Gagal memuat rekap presensi.')+'</div></td></tr>';}).then(function(){if(btn){btn.disabled=false;btn.textContent='Tampilkan Laporan';}});
   }
@@ -22902,7 +23071,7 @@ function renderMyApprovalsPage(){
     var ket='-';
     if(hasCheckIn){
       var raw=String(summaryV10Value(x,['punctuality_status'])||'').toUpperCase();
-      ket=raw==='LATE'?'Late':(raw==='ON_TIME'||raw==='ONTIME'?'Ontime':'-');
+      ket=(raw==='LATE'||raw==='TERLAMBAT')?'Late':((raw==='ON_TIME'||raw==='ONTIME'||raw==='EARLY')?'Ontime':'-');
     }
     if (!hasCheckIn) checkIn = 'Belum Clock In';
     if (!hasCheckOut) checkOut = 'Belum Clock Out';
@@ -23813,16 +23982,21 @@ function renderIncentiveFormulaPage(){
     function num(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);return Number.isFinite(n)?n:null;}
     function val(keys){for(var i=0;i<keys.length;i++){var v=row[keys[i]];if(v!==null&&v!==undefined&&v!=='')return v;}return null;}
     function fmt(v){if(v==='-')return '-';var n=num(v);return n===null?'':Math.round(n).toLocaleString('en-US');}
+    function detailAreaNorm(d){
+      var raw=d.area||d.outside_rate_key||'';
+      var norm=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(raw,{recapLabel:false}).toUpperCase():String(raw).toUpperCase();
+      if(/^AREA\s*(?:[1-4]|LAIN)$/.test(norm))return norm;
+      var code=typeof window.rhResolveStandardAttendanceCode==='function'?window.rhResolveStandardAttendanceCode(d):String(d.attendance_code||'').toUpperCase();
+      return ({DL1:'AREA 1',DL2:'AREA 2',DL3:'AREA 3',DL4:'AREA 4',DLL:'AREA LAIN',SDL1:'AREA 1',SDL2:'AREA 2',SDL3:'AREA 3',SDL4:'AREA 4',SDLL:'AREA LAIN',P1:'AREA 1',P2:'AREA 2',P3:'AREA 3',P4:'AREA 4',PL:'AREA LAIN','SDR-DL1':'AREA 1','SDR-DL2':'AREA 2','SDR-DL3':'AREA 3','SDR-DL4':'AREA 4','SDR-DLL':'AREA LAIN'})[code]||norm;
+    }
     function areaInfo(key,label,amountValue,areaLabel){
       var targetNorm=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(areaLabel,{recapLabel:false}).toUpperCase():areaLabel.toUpperCase();
       var matched=details.filter(function(d){
-        var dNorm=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false}).toUpperCase():String(d.area||'').toUpperCase();
-        return (d.outside_eligible===true || (num(d.outside_amount)||0)>0) && dNorm===targetNorm;
+        return (d.outside_eligible===true || (num(d.outside_amount)||0)>0) && detailAreaNorm(d)===targetNorm;
       });
       var count=matched.length;
       if(!count && num(amountValue)>0) count=details.filter(function(d){
-        var dNorm=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false}).toUpperCase():String(d.area||'').toUpperCase();
-        return dNorm===targetNorm;
+        return detailAreaNorm(d)===targetNorm;
       }).length;
       var rates=(cfg.outside_rates||{}), rateMap=rates[key]||rates[key.toLowerCase()]||{};
       if(key==='AREA LAIN' && (!rateMap || !Object.keys(rateMap).length)){
@@ -23867,8 +24041,7 @@ function renderIncentiveFormulaPage(){
     function areaNotes(area){
       var targetNorm=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(area,{recapLabel:false}).toUpperCase():area.toUpperCase();
       var rows=details.filter(function(d){
-        var dNorm=typeof window.rhNormalizeAreaDisplay==='function'?window.rhNormalizeAreaDisplay(d.area,{recapLabel:false}).toUpperCase():String(d.area||'').toUpperCase();
-        return (d.outside_eligible===true||(num(d.outside_amount)||0)>0)&&dNorm===targetNorm;
+        return (d.outside_eligible===true||(num(d.outside_amount)||0)>0)&&detailAreaNorm(d)===targetNorm;
       });
       return allDetailDates(rows);
     }

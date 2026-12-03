@@ -664,3 +664,35 @@ Hasil pembacaan mendalam seluruh modul di `/index.html`, `/sw.js`, dan `/tests/p
 - **Build & Lint (`compile_applet` & `lint_applet`)**: Dicek bersama pada tahap verifikasi akhir.
 - **Server & Preview (`http://localhost:3000/`)**: Verifikasi HTTP `200 OK` setelah restart dev server.
 
+---
+
+## Segmen Z — Audit Objektif Kode Laporan (Kasus M. Chadaffi 27 Nov 2026), Penyederhanaan Sales & Form Checkpoint Mobile (`v14.16.0-hris-sync-sales-cp`)
+
+### 1. Hasil Analisa & Audit Objektif
+1. **Penyebab Utama Selisih Kode Absensi (`H` di Laporan Absensi vs `DL1` di Audit Insentif, contoh M. Chadaffi tgl 27 Nov 2026)**:
+   - Pada `hr_get_attendance_summary`, hari campuran (Clock In di luar lokasi `Area 1` + Clock Out `Dalam Kantor`, atau kolom ringkasan mengembalikan `attendance_code: 'H'`) kehilangan metadata area/mode karena baris ringkasan hanya mengambil `attendance_code` generik `'H'` / `area: 'Dalam Kantor'`, sementara seluruh event mentah tersimpan akurat pada `hr_get_attendance_monitoring` (Clock In `Area 1` berstatus `DISETUJUI`).
+   - Selain itu, `rhResolveStandardAttendanceCode()` sebelumnya melakukan *early return* ketika `attendance_code` bernilai `'H'` (atau `'P'`, `'DL'`, `'SDL'`) sebelum memeriksa `clock_in_area`, `outside_rate_key`, `[[RHAREA=...]]`, `[[RHATT=...]]`, maupun `attendance_mode`; regex marker `[[RHAREA=...]]` juga belum mencakup `A5`, dan `SDR` di luar kantor belum otomatis diturunkan ke `SDR-DL1..L`.
+   - `attMonIsOutside()` di Rekap Absensi dan `detailAreaNorm()` di Cetak PDF Slip Insentif juga belum memeriksa fallback area/rate key saat `outside_location` bernilai `false` pada event campuran.
+2. **Menu Sales Desktop (`#rkp-sales`)**: Filter dropdown `Nama Sales` (`#rkSalesEmp`) dan `Mode Transport` (`#rkSalesMode`) tidak diperlukan karena pencarian teks bebas dan rentang tanggal sudah mencukupi.
+3. **Form Checkpoint Mobile (`#s-checkpoint`) & Chaining `Start dari`**:
+   - Masih terdapat kartu judul panduan (`Catat Rute Kunjungan` + badge), tombol pilihan cepat `Remarks`, serta teks placeholder contoh isian pada input.
+   - Pada checkpoint kedua dan seterusnya di hari yang sama, field `Start dari` harus otomatis terisi dari titik checkpoint sebelumnya (`Firma` bila diisi, atau koordinat `Tiba di` bila `Firma` kosong).
+
+### 2. Perubahan yang Diterapkan
+1. **`/index.html` (`v14.16.0-hris-sync-sales-cp`, SW `./sw.js?v=94`)**:
+   - **Sinkronisasi Kode Absensi Antar-Laporan**:
+     - Memperbarui `rhResolveStandardAttendanceCode()` agar kode generik (`H`, `P`, `DL`, `SDL`) tetap mengevaluasi metadata spesifik (`[[RHATT=...]]`, `[[RHAREA=A1..A5/AX/SBY]]`, `area`, `clock_in_area`, `clock_out_area`, `outside_area`, `outside_rate_key`, `clock_in_code`, `attendance_mode`, `outside_eligible`), menurunkan `SDR` luar kantor ke `SDR-DL1..L`, serta memastikan `Area Sekitar` tetap `'H'`.
+     - Menambahkan helper murni `rhEnrichAttendanceSummaryRows(summaryRows, monitoringRows)` dan mengintegrasikannya ke `fetchAttendanceSummaryV10()` (memanggil `hr_get_attendance_monitoring` via `window.rhRpc` ber-cache 60 detik untuk rentang `<= 65` hari). Event berstatus `PENDING`, `MENUNGGU`, `DITOLAK`, atau `DIBATALKAN` dikecualikan agar aturan persetujuan Laporan Absensi identik dengan Audit Insentif.
+     - Menyelaraskan `attMonIsOutside()`, `rhParseAttendanceAdjustmentMeta` (`A5`/`5`), `summaryV10Row` (`EARLY` -> `Ontime`, `TERLAMBAT` -> `Late`), dan fallback `detailAreaNorm()` pada `incentiveEmployeePrintPages()`.
+   - **Desktop Menu Sales (`#rkp-sales`)**: Menghapus filter `Nama Sales` (`#rkSalesEmp`) dan `Mode Transport` (`#rkSalesMode`) beserta listener & pengisian opsinya; menyisakan filter rentang tanggal dan kotak `Cari`.
+   - **Mobile Checkpoint (`#s-checkpoint`) & Auto-Chaining `Start dari`**:
+     - Menghapus header panduan kartu, placeholder contoh, tombol quick-choice `Remarks` (`.cp-remarks-quick` / `setCheckpointRemarkQuick()`), dan pesan status GPS bertele-tele agar seluruh kolom diisi manual secara bersih.
+     - Menambahkan helper murni `rhResolveNextCheckpointStartFrom(rows)` serta `applyCheckpointAutoStartFrom()` dan pelacakan input manual (`userEdited`) pada `openCheckpointScreen()`, `loadTodayCheckpoints()`, dan `submitCheckpoint()` (baik jalur online maupun fallback lokal) sehingga `Start dari` otomatis terisi dari titik checkpoint sebelumnya.
+2. **`/sw.js`**: Disinkronkan ke `v94-hris-sync-sales-cp` / `v14.16.0-hris-sync-sales-cp` / `rehholz-app-shell-v94`.
+3. **`/tests/pure-logic.test.mjs`**: Memperbarui target versi `v94` / `v14.16.0` dan menambahkan 2 suite unit test untuk kasus M. Chadaffi (`H` -> `DL1`, eksklusi `PENDING`/`DITOLAK`, `CT` tetap), penghapusan `#rkSalesEmp`/`#rkSalesMode`, pembersihan panduan/quick-chips `#s-checkpoint`, serta `rhResolveNextCheckpointStartFrom()`.
+
+### 3. Hasil Verifikasi Akhir (`v14.16.0-hris-sync-sales-cp`)
+- **Unit Test (`node --test tests/pure-logic.test.mjs`)**: **53/53 PASS** (`0` gagal).
+- **Build, Lint & Preview**: Diverifikasi melalui `compile_applet`, `lint_applet`, dan pengecekan HTTP `200` pada `http://localhost:3000/`.
+
+
